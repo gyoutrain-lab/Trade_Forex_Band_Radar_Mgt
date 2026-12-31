@@ -1,5 +1,23 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="id"><head><meta charset="utf-8"><script>/* Sumber data: Deriv (bawaan) atau Finex lewat finex_server.py */
+(()=>{const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ON=get("fx:src")==="finex",
+BASE=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?location.origin:"http://localhost:8791",Native=window.WebSocket;
+if(ON)window.WebSocket=function(url){if(!/derivws/.test(url))return new Native(url);
+const s={readyState:0,timers:[],
+close(){s.readyState=3;s.timers.forEach(clearInterval)},
+async send(x){const q=JSON.parse(x),out=o=>{if(s.readyState===1&&s.onmessage)s.onmessage({data:JSON.stringify(Object.assign({echo_req:q,req_id:q.req_id},o))})},
+api=async(p,o)=>{const r=await fetch(BASE+p+"?"+new URLSearchParams(o),{cache:"no-store",signal:AbortSignal.timeout(20000)}),j=await r.json();if(!r.ok)throw Error(j.error||"HTTP "+r.status);return j},
+sym=q.ticks_history.slice(3),g=q.granularity;
+try{if(q.style==="ticks"){out({history:await api("/ticks",{symbol:sym,count:q.count})});return}
+out({candles:await api("/candles",{symbol:sym,tf:g,count:q.count,end:q.end})});
+if(q.subscribe&&s.readyState===1){let busy=false;s.timers.push(setInterval(async()=>{if(busy)return;busy=true;try{for(const k of await api("/candles",{symbol:sym,tf:g,count:3,end:"latest"}))out({ohlc:{open_time:k.epoch,open:k.open,high:k.high,low:k.low,close:k.close,granularity:g}})}catch(e){s.close();s.onclose&&s.onclose()}busy=false},2000))}}
+catch(e){out({error:{code:"Finex",message:"Finex: "+(e.name==="TypeError"?"server belum jalan. Buka jalankan_finex.bat":e.message)}})}}};
+setTimeout(()=>{if(s.readyState===0){s.readyState=1;s.onopen&&s.onopen()}},0);return s};
+addEventListener("DOMContentLoaded",()=>{const el=document.createElement("select");el.setAttribute("aria-label","Sumber data");
+el.add(new Option("Data: Deriv","deriv"));el.add(new Option("Data: Finex (MT5)","finex"));el.value=ON?"finex":"deriv";
+el.onchange=()=>{try{localStorage.setItem("fx:src",el.value)}catch(e){}location.reload()};
+const b=document.getElementById("brand");b&&b.after(el)})})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Band Radar · Forex</title>
 <meta name="description" content="Analisis Bollinger Band forex: sinyal, sesi trading, dan jadwal berita utama."><meta name="theme-color" content="#070b15">
 
