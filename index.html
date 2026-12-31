@@ -9,12 +9,16 @@ window.LAPORAN=()=>["LAPORAN BAND RADAR",navigator.userAgent].concat(baca()).joi
 <title>Band Radar · Forex Finex</title>
 <script>/* sumber data: Finex (server MT5 lokal), cadangan Deriv (WebSocket publik) */
 (()=>{let mode="auto";try{mode=localStorage.getItem("fx:src")||"auto"}catch(e){}
-const sehat=async()=>{try{return (await (await fetch("/health",{cache:"no-store",signal:AbortSignal.timeout(4000)})).json()).ok===true}catch(e){return false}},web=/^https?:/.test(location.protocol);
+const sehat=async()=>{try{return (await (await fetch("/health",{cache:"no-store",signal:AbortSignal.timeout(4000)})).json()).ok===true}catch(e){return false}},web=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const pilih=async()=>!web?"deriv":mode!=="auto"?mode:await sehat()?"finex":"deriv";
 window.SRCP=pilih().then(v=>{window.SRC=v;label();return v});
 function label(){const e=document.getElementById("srcNow");if(e&&window.SRC){e.textContent=window.SRC==="finex"?"Data: Finex (MT5)":"Data: Deriv · spread perkiraan, bukan harga Finex";e.style.color=window.SRC==="finex"?"#2dd4a7":"#f5b942"}}
 addEventListener("DOMContentLoaded",()=>{const br=document.getElementById("brand").parentNode,sel=document.createElement("select"),t=document.createElement("small");sel.id="srcSel";sel.setAttribute("aria-label","Sumber data");
-[["auto","Otomatis"],["finex","Finex (MT5)"],["deriv","Deriv"]].forEach(a=>sel.add(new Option(a[1],a[0])));sel.value=mode;t.id="srcNow";sel.onchange=()=>{try{localStorage.setItem("fx:src",sel.value)}catch(e){}location.reload()};br.append(sel,t);label()});
+[["auto","Otomatis"],["finex","Finex (MT5)"],["deriv","Deriv"]].forEach(a=>sel.add(new Option(a[1],a[0])));sel.value=mode;t.id="srcNow";sel.onchange=()=>{try{localStorage.setItem("fx:src",sel.value)}catch(e){}location.reload()};br.append(sel,t);label();
+if(!web){sel.value="deriv";sel.options[0].disabled=sel.options[1].disabled=true}
+const lama=document.getElementById("scrE");if(lama){const c=sel.cloneNode(true);c.id="scrSrc";c.value=sel.value;lama.parentNode.after(c);lama.parentNode.hidden=true;
+c.onchange=()=>{sel.value=c.value;try{sessionStorage.setItem("fx:scr","1")}catch(e){}sel.onchange()};
+try{if(sessionStorage.getItem("fx:scr")){sessionStorage.removeItem("fx:scr");setTimeout(()=>{document.getElementById("go").click();document.getElementById("scrB").click()},0)}}catch(e){}}});
 /* mode otomatis: muat ulang bila Finex putus atau tersambung lagi, agar data tidak tercampur */
 let beda=0;setInterval(async()=>{if(mode!=="auto"||!web||!window.SRC||document.hidden)return;const v=await pilih();beda=v===window.SRC?0:beda+1;if(beda>=2)location.reload()},15000);
 let ws=null,buka=null,id=0;const tunggu=new Map;
